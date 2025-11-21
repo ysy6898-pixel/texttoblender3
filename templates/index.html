@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Blender Generator</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .container { display: flex; flex-direction: column; gap: 10px; }
+        textarea { width: 100%; height: 100px; padding: 10px; }
+        button { padding: 10px 20px; background-color: #e87d0d; color: white; border: none; cursor: pointer; font-size: 16px;}
+        button:disabled { background-color: #ccc; }
+        #status { margin-top: 10px; color: #666; }
+        #result-area { margin-top: 20px; border: 1px solid #ddd; padding: 10px; text-align: center;}
+        img { max-width: 100%; height: auto; }
+    </style>
+</head>
+<body>
+    <h1>Text to Blender (with Qwen2.5-Coder)</h1>
+    <div class="container">
+        <label for="prompt">만들고 싶은 3D 모델을 설명하세요:</label>
+        <textarea id="prompt" placeholder="예: A low poly tree with green leaves and brown trunk"></textarea>
+        <button id="generateBtn" onclick="generateModel()">Generate 3D Model</button>
+        <div id="status"></div>
+    </div>
+
+    <div id="result-area">
+        <h3>결과 미리보기</h3>
+        <div id="image-container">이미지가 여기에 표시됩니다.</div>
+    </div>
+
+    <script>
+        async function generateModel() {
+            const prompt = document.getElementById('prompt').value;
+            const btn = document.getElementById('generateBtn');
+            const status = document.getElementById('status');
+            const imgContainer = document.getElementById('image-container');
+
+            if (!prompt) return alert("프롬프트를 입력해주세요.");
+
+            btn.disabled = true;
+            status.innerText = "1. AI가 파이썬 스크립트를 작성 중입니다...";
+            imgContainer.innerHTML = "";
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: prompt })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    status.innerText = "완료! 블렌더 렌더링 결과입니다.";
+                    // 캐시 방지를 위해 타임스탬프 추가
+                    imgContainer.innerHTML = `<img src="${data.image_url}?t=${new Date().getTime()}" alt="Rendered Image">`;
+                } else {
+                    status.innerText = "오류 발생: " + data.error;
+                }
+            } catch (e) {
+                status.innerText = "서버 통신 오류";
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
